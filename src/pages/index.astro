@@ -2,6 +2,9 @@
 import '@fontsource-variable/inter';
 import '../styles/global.css';
 import { profile, stats, experience, projects, moreRepos, publication, education, skills } from '../data/profile';
+import { skillUsage, prompts, fallbackAnswer } from '../data/interactive';
+
+const clientData = JSON.stringify({ skillUsage, prompts, fallbackAnswer, profile, experience, projects, moreRepos, publication, education, skills });
 
 const title = `${profile.name} · ${profile.role}`;
 const description = profile.intro;
@@ -233,37 +236,112 @@ const flag = (loc: string) =>
 
       <div class="kuih" aria-hidden="true"><span></span></div>
 
-      <section id="skills" class="section">
-        <div class="wrap two-col">
-          <div class="menu reveal">
-            <div class="menu-head">
-              <div>
-                <p class="menu-kicker">Restoran cacheycat</p>
-                <h2>Menu · Tech stack</h2>
-              </div>
-              <span class="open24">Buka 24 jam</span>
+      <section id="ask" class="section">
+        <div class="wrap">
+          <h2 class="eyebrow"><span class="ms">AI infra</span> · Ask Cachey</h2>
+          <p class="section-title">An inference server that only knows my resume</p>
+          <p class="lead sub">Pick a prompt and watch the answer stream token by token. Repeat a prompt, or one that shares a prefix, to see the prefix cache (radix-tree style) skip the prefill. <strong>Simulated, no real model:</strong> answers come from my resume and timings are illustrative.</p>
+          <div class="infer reveal">
+            <div class="infer-main">
+              <div class="chips" id="ask-chips"></div>
+              <form class="ask-form" id="ask-form">
+                <span class="prompt-sign" aria-hidden="true">&gt;</span>
+                <input id="ask-input" type="text" autocomplete="off" placeholder="Ask about Binance, Ant, research…" aria-label="Prompt" maxlength="120" />
+                <button class="btn primary sm" type="submit">Run</button>
+              </form>
+              <div class="out" id="ask-out" aria-live="polite"><span class="out-hint">// output appears here</span></div>
+              <dl class="metrics">
+                <div><dt>TTFT</dt><dd id="m-ttft">–</dd></div>
+                <div><dt>tokens/s</dt><dd id="m-tps">–</dd></div>
+                <div><dt>prefix hit</dt><dd id="m-prefix">–</dd></div>
+                <div><dt>KV cache</dt><dd><span class="kv-bar"><span id="m-kv"></span></span><span id="m-kv-label">0%</span></dd></div>
+              </dl>
             </div>
-            <div class="menu-body">
-              {skills.map((s) => (
-                <div class="menu-group">
-                  <h3>{s.group}</h3>
-                  <ul>
-                    {s.items.map((t) => <li><span>{t}</span></li>)}
-                  </ul>
-                </div>
-              ))}
+            <div class="radix">
+              <p class="panel-title">Prefix cache · radix tree</p>
+              <div id="radix-tree" class="tree"><span class="out-hint">empty: first request pays the full prefill</span></div>
             </div>
-            <p class="menu-foot">Best paired with teh tarik, kurang manis ☕</p>
           </div>
-          <div>
+        </div>
+      </section>
+
+      <div class="kuih" aria-hidden="true"><span></span></div>
+
+      <section id="skills" class="section">
+        <div class="wrap">
+          <h2 class="eyebrow"><span class="ms">Dapur</span> · Kitchen</h2>
+          <p class="section-title">Order from the tech-stack menu</p>
+          <p class="lead sub">Tap a dish to order it. The kitchen keeps 4 dishes warm in a cache: a miss cooks from scratch, a hit is served instantly, and the least recently (or least frequently) used dish gets evicted. The slip shows where I used each skill.</p>
+          <div class="kitchen-grid">
+            <div class="menu reveal">
+              <div class="menu-head">
+                <div>
+                  <p class="menu-kicker">Restoran cacheycat</p>
+                  <h2>Menu · Tech stack</h2>
+                </div>
+                <span class="open24">Buka 24 jam</span>
+              </div>
+              <div class="menu-body">
+                {skills.map((s) => (
+                  <div class="menu-group">
+                    <h3>{s.group}</h3>
+                    <ul>
+                      {s.items.map((t) => <li><button type="button" class="dish" data-skill={t}><span>{t}</span></button></li>)}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <p class="menu-foot">Best paired with teh tarik, kurang manis ☕</p>
+            </div>
+
+            <div class="kitchen reveal">
+              <div class="kitchen-head">
+                <div class="mini-cat" id="mini-cat" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" width="44" height="44">
+                    <path d="M6 16 L9 3 L18 11 L22 11 L31 3 L34 16 Z" fill="var(--cat)" />
+                    <circle cx="20" cy="22" r="15" fill="var(--cat)" />
+                    <g class="mc-eyes"><circle cx="14" cy="21" r="2.4" fill="var(--ink)" /><circle cx="26" cy="21" r="2.4" fill="var(--ink)" /></g>
+                    <path class="mc-happy" d="M16 27 q4 4 8 0" stroke="var(--ink)" stroke-width="1.6" fill="none" stroke-linecap="round" />
+                    <ellipse class="mc-shock" cx="20" cy="28" rx="2.2" ry="2.8" fill="var(--ink)" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="panel-title">Kitchen cache · capacity 4</p>
+                  <p class="mini-say" id="mini-say">Order something! I'll keep it warm.</p>
+                </div>
+                <div class="policy" role="group" aria-label="Eviction policy">
+                  <button type="button" data-policy="LRU" aria-pressed="true">LRU</button>
+                  <button type="button" data-policy="LFU" aria-pressed="false">LFU</button>
+                </div>
+              </div>
+              <ol class="slots" id="slots"></ol>
+              <dl class="kstats">
+                <div><dt>hits</dt><dd id="k-hits">0</dd></div>
+                <div><dt>misses</dt><dd id="k-miss">0</dd></div>
+                <div><dt>evictions</dt><dd id="k-evict">0</dd></div>
+                <div><dt>hit rate</dt><dd id="k-rate">–</dd></div>
+              </dl>
+              <div class="slip" id="slip" aria-live="polite">
+                <p class="slip-empty">Your order slip will appear here.</p>
+              </div>
+              <ol class="klog" id="klog"></ol>
+              <button type="button" class="link-btn" id="k-reset">Reset kitchen</button>
+            </div>
+          </div>
+
+          <div class="edu-row">
             <h2 class="eyebrow"><span class="ms">Pendidikan</span> · Education</h2>
             <div class="edu reveal">
-              <p class="edu-flag">🇲🇾 Kuala Lumpur</p>
-              <h3>{education.school}</h3>
-              <p class="edu-note">{education.note}</p>
-              <p>{education.degree}</p>
-              <p class="muted">{education.period}</p>
-              <p class="gpa">{education.gpa}</p>
+              <div>
+                <p class="edu-flag">🇲🇾 Kuala Lumpur</p>
+                <h3>{education.school}</h3>
+                <p class="edu-note">{education.note}</p>
+              </div>
+              <div>
+                <p>{education.degree}</p>
+                <p class="muted">{education.period}</p>
+                <p class="gpa">{education.gpa}</p>
+              </div>
             </div>
           </div>
         </div>
@@ -290,6 +368,27 @@ const flag = (loc: string) =>
     </footer>
 
     <div id="paws" aria-hidden="true"></div>
+
+    <button type="button" class="term-fab" id="term-open" aria-label="Open terminal">
+      <span aria-hidden="true">&gt;_</span> <span class="fab-label">terminal</span> <kbd>/</kbd>
+    </button>
+    <dialog class="term" id="term" aria-label="Terminal">
+      <div class="term-bar">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>cachey@jiaxin: ~</span>
+        <button type="button" class="term-close" id="term-close" aria-label="Close terminal">×</button>
+      </div>
+      <div class="term-body" id="term-body"></div>
+      <form class="term-line" id="term-form">
+        <span class="ps1" aria-hidden="true">cachey@jiaxin:~$</span>
+        <input id="term-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command" />
+      </form>
+    </dialog>
+
+    <script type="application/json" id="site-data" set:html={clientData} />
+    <script>import '../scripts/kitchen.ts';</script>
+    <script>import '../scripts/ask.ts';</script>
+    <script>import '../scripts/term.ts';</script>
 
     <script>
       const root = document.documentElement;
@@ -344,6 +443,17 @@ const flag = (loc: string) =>
         cat.classList.remove('boop'); void cat.offsetWidth; cat.classList.add('boop');
       });
 
+      // The cat reacts to cache hits and misses anywhere on the page
+      let reactTimer = 0;
+      window.addEventListener('cachey:react', (ev) => {
+        const { hit, say } = (ev as CustomEvent).detail;
+        cat.classList.remove('hit', 'miss'); void cat.getBoundingClientRect();
+        cat.classList.add(hit ? 'hit' : 'miss');
+        if (say) { bubble.textContent = say; bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop'); }
+        clearTimeout(reactTimer);
+        reactTimer = window.setTimeout(() => cat.classList.remove('hit', 'miss'), 900);
+      });
+
       // Easter egg: type "meow" for a parade of paw prints
       const paws = document.getElementById('paws')!;
       const pawSvg = '<svg viewBox="0 0 32 32"><ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="8" cy="13" rx="3" ry="4"/><ellipse cx="13.5" cy="8.5" rx="3" ry="4"/><ellipse cx="18.5" cy="8.5" rx="3" ry="4"/><ellipse cx="24" cy="13" rx="3" ry="4"/></svg>';
@@ -353,6 +463,9 @@ const flag = (loc: string) =>
         typed = (typed + e.key.toLowerCase()).slice(-4);
         if (typed !== 'meow') return;
         typed = '';
+        window.dispatchEvent(new CustomEvent('cachey:meow'));
+      });
+      window.addEventListener('cachey:meow', () => {
         const y = 30 + Math.random() * 50;
         for (let i = 0; i < 14; i++) {
           const el = document.createElement('span');
