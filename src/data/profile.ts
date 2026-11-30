@@ -24,6 +24,7 @@ export type Job = {
   role: string;
   period: string;
   location: string;
+  sector: string;
   tags: string[];
   points: { title?: string; text: string }[];
 };
@@ -31,6 +32,7 @@ export type Job = {
 export const experience: Job[] = [
   {
     company: 'Binance',
+    sector: 'Crypto exchange',
     role: 'Backend Engineer Intern, Agent (Binance Accelerator Program)',
     period: 'Sep 2025 – Present',
     location: 'Remote',
@@ -68,6 +70,7 @@ export const experience: Job[] = [
   },
   {
     company: 'National Cheng Kung University (NCKU)',
+    sector: 'University research',
     role: 'Research Intern, TEEP Program',
     period: 'Dec 2025 – Mar 2026',
     location: 'Tainan, Taiwan',
@@ -79,6 +82,7 @@ export const experience: Job[] = [
   },
   {
     company: 'YTL AI Labs',
+    sector: 'AI lab',
     role: 'LLM Intern',
     period: 'Apr 2025 – Jun 2025',
     location: 'Kuala Lumpur, Malaysia',
@@ -90,6 +94,7 @@ export const experience: Job[] = [
   },
   {
     company: 'Setel Ventures',
+    sector: 'E-wallet',
     role: 'AI & Data Analytics Intern',
     period: 'Dec 2024 – Mar 2025',
     location: 'Kuala Lumpur, Malaysia',
@@ -100,6 +105,7 @@ export const experience: Job[] = [
   },
   {
     company: 'Ant International (Antom)',
+    sector: 'Payments',
     role: 'Backend Engineer Intern',
     period: 'Jul 2024 – Oct 2024',
     location: 'Kuala Lumpur, Malaysia',

@@ -171,7 +171,7 @@ const flag = (loc: string) =>
                 <div class="job-card">
                   <div class="job-head">
                     <div>
-                      <h3>{job.company}</h3>
+                      <h3>{job.company} <span class="sector">{job.sector}</span></h3>
                       <p class="job-role">{job.role}</p>
                     </div>
                     <p class="job-meta">{job.period}<br /><span>{flag(job.location)} {job.location}</span></p>
